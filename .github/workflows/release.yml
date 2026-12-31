@@ -69,7 +69,7 @@ jobs:
           mkdir -p out
           cp $A "out/KuangYiTouPing-TouYingYi-$AV.apk"
           cp $S "out/KuangYiTouPing-ShouJi-$SV.apk"
-          for f in out/*.apk; do "$BT/apksigner" verify --min-sdk-version 21 "$f" 2> /dev/null; done
+          for f in out/*.apk; do "$BT/apksigner" verify "$f" 2> /dev/null || { echo "::error::$f 签名检查没通过"; exit 1; }; done
           (cd out && sha256sum *.apk) | tee sums.txt
           echo "version=$AV" >> "$GITHUB_OUTPUT"
 
