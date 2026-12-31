@@ -86,6 +86,13 @@ public class MainActivity extends Activity {
             } else if (SendService.running) Dim.on(MainActivity.this);
         } });
         text(r, "投影时会把手机的画面和声音传过去，手机本身会静音，停止后恢复。横过来拿手机可以铺得更满。有版权保护的影视 App 会显示黑屏或没有声音。", 14, 0xFF7F91A1, 28);
+        String ver = "";
+        try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
+        TextView link = text(r, "狂医投屏发送 " + ver + "\n开源项目：github.com/linzhixiong06/kuangyi-cast", 14, 0xFFF2B84B, 20);
+        link.setPadding(0, dp(10), 0, dp(10));
+        link.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/linzhixiong06/kuangyi-cast"))); } catch (ActivityNotFoundException ignored) { }
+        } });
         setContentView(sc);
         if (b == null) take(getIntent());
         search();

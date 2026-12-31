@@ -1,5 +1,5 @@
 plugins { id 'com.android.application' }
-def abis = (project.findProperty('abis') ?: 'armeabi-v7a').split(',')
+def abis = (project.findProperty('abis') ?: 'armeabi-v7a,arm64-v8a').split(',')
 android {
     namespace 'com.toupingbox.receiver'
     compileSdk 34
@@ -10,10 +10,10 @@ android {
         minSdk 21
         // 有意停在 28：投影仪上的后台服务限制更少，本应用不上架商店
         targetSdk 28
-        versionCode 5
-        versionName '2.0'
+        versionCode 6
+        versionName '2.1'
         ndk { abiFilters(*abis) }
-        externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_shared' } }
+        externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_shared', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' } }
     }
     externalNativeBuild { cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' } }
     buildFeatures { prefab true }

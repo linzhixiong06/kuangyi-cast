@@ -60,7 +60,8 @@ public class HomeActivity extends Activity {
             try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
             catch (Exception e) { Toast.makeText(HomeActivity.this, "这台投影仪没有这个设置，投屏前保持本界面打开即可", Toast.LENGTH_LONG).show(); }
         } });
-        text(left, "本机实际系统：Android " + Build.VERSION.RELEASE + "（API " + Build.VERSION.SDK_INT + "）", 14, 0xFF7F91A1, 18);
+        text(left, "开源项目：github.com/linzhixiong06/kuangyi-cast", 14, 0xFF7F91A1, 18);
+        text(left, "狂医投屏 " + version() + "    本机系统：Android " + Build.VERSION.RELEASE + "（API " + Build.VERSION.SDK_INT + "）", 14, 0xFF7F91A1, 4);
         qr = new ImageView(this);
         LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(px(230), px(230));
         q.leftMargin = px(40);
@@ -68,6 +69,7 @@ public class HomeActivity extends Activity {
         setContentView(root);
     }
 
+    private String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
     private int px(float v) { return Math.round(v * u); }
 
     private TextView text(LinearLayout p, String t, int size, int color, int top) {

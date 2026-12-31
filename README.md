@@ -1,6 +1,6 @@
 # 狂医投屏
 
-把手机、平板的画面投到安卓投影仪或电视盒子上。支持 32 位系统，不需要账号，没有广告，只在局域网内工作。
+把手机、平板的画面投到安卓投影仪或电视盒子上。32 位和 64 位系统都支持，不需要账号，没有广告，只在局域网内工作。
 
 | 用什么投 | 怎么投 |
 | --- | --- |
@@ -12,7 +12,7 @@
 
 ## 两个 App
 
-- `app/`：接收端，装在投影仪或电视盒子上，安卓 5.0 以上，`armeabi-v7a`
+- `app/`：接收端，装在投影仪或电视盒子上，安卓 5.0 以上，`armeabi-v7a`（32 位）和 `arm64-v8a`（64 位）
 - `sender/`：安卓发送端，装在手机上，安卓 10 以上
 
 ## 特点
@@ -40,6 +40,14 @@ gradle assembleRelease
 ```
 
 根目录没有 `signing.jks` 时使用调试签名。用自己的密钥：把它命名为 `signing.jks`（别名 `key`），密码放在环境变量 `KS_PASS`。
+
+## 发布新版本
+
+1. 修改 `app/build.gradle`、`sender/build.gradle` 里的版本号，更新 `RELEASE_NOTES.md`
+2. 推送到 `main`，等自动编译检查通过
+3. 在 Actions → 编译与发布 → Run workflow，自动签名并发布 Release
+
+首次使用前，在 Settings → Secrets and variables → Actions 添加 `KEYSTORE_BASE64`（密钥文件的 Base64）和 `KS_PASS`（密钥密码）。
 
 ## 许可证与来源
 

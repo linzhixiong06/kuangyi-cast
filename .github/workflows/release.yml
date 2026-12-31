@@ -1,0 +1,101 @@
+name: 编译与发布
+
+# 推代码时只检查能不能编译；手动点 Run workflow 才会签名并发布 Release
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: 安装 NDK 和 CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" "ndk;27.0.12077973" "cmake;3.22.1" > /dev/null
+
+      - name: 下载依赖
+        run: ./fetch-deps.sh
+
+      - name: 准备签名
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KS_PASS" ]; then
+            echo "::error::还没有设置 KEYSTORE_BASE64 或 KS_PASS，请先在 Settings → Secrets and variables → Actions 里添加"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > signing.jks || { echo "::error::KEYSTORE_BASE64 内容不完整，请重新复制整段"; exit 1; }
+          keytool -list -keystore signing.jks -storepass "$KS_PASS" -alias key > /dev/null || { echo "::error::密钥打不开，请检查 KS_PASS 密码"; exit 1; }
+
+      - name: 编译
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: gradle --no-daemon assembleRelease
+
+      - name: 整理安装包
+        id: apk
+        run: |
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          ver() { "$BT/aapt2" dump badging "$1" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1; }
+          A=app/build/outputs/apk/release/app-release.apk
+          S=sender/build/outputs/apk/release/sender-release.apk
+          AV=$(ver $A); SV=$(ver $S)
+          mkdir -p out
+          cp $A "out/KuangYiTouPing-TouYingYi-$AV.apk"
+          cp $S "out/KuangYiTouPing-ShouJi-$SV.apk"
+          for f in out/*.apk; do "$BT/apksigner" verify --min-sdk-version 21 "$f" 2> /dev/null; done
+          (cd out && sha256sum *.apk) | tee sums.txt
+          echo "version=$AV" >> "$GITHUB_OUTPUT"
+
+      - name: 确认签名没有变
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          # 签名一变，老用户就不能覆盖安装，所以不一致时停止发布
+          WANT=08e2e4145a1966a393dae69fddb5783565faf70a27f722a395ad6887b59667d0
+          for f in out/*.apk; do
+            "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$f" 2> /dev/null | grep -q "$WANT" || { echo "::error::$f 的签名和以前的版本不同，没有发布"; exit 1; }
+          done
+
+      - name: 发布 Release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: V${{ steps.apk.outputs.version }}
+          TITLE: 狂医投屏 ${{ steps.apk.outputs.version }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::$TAG 已经发布过了。请先更新版本号，再重新发布"
+            exit 1
+          fi
+          { cat RELEASE_NOTES.md; printf '\n\nSHA-256：\n\n```\n'; cat sums.txt; printf '```\n'; } > notes.md
+          gh release create "$TAG" out/*.apk --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md
+
+      - name: 清理密钥
+        if: always()
+        run: rm -f signing.jks
