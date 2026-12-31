@@ -1,0 +1,8 @@
+.gradle/
+build/
+.cxx/
+local.properties
+*.jks
+*.keystore
+*.apk
+app/src/main/cpp/third_party/

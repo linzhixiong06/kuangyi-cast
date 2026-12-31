@@ -1,0 +1,2 @@
+-keep class io.github.jqssun.airplay.bridge.** { *; }
+-keep class * implements io.github.jqssun.airplay.bridge.RaopCallbackHandler { *; }

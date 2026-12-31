@@ -1,0 +1,4 @@
+<paths>
+    <cache-path name="a" path="up/"/>
+    <external-cache-path name="b" path="up/"/>
+</paths>

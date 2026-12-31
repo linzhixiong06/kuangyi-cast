@@ -1,0 +1,54 @@
+plugins { id 'com.android.application' }
+def abis = (project.findProperty('abis') ?: 'armeabi-v7a').split(',')
+android {
+    namespace 'com.toupingbox.receiver'
+    compileSdk 34
+    buildToolsVersion '34.0.0'
+    ndkVersion '27.0.12077973'
+    defaultConfig {
+        applicationId 'com.toupingbox.receiver'
+        minSdk 21
+        // 有意停在 28：投影仪上的后台服务限制更少，本应用不上架商店
+        targetSdk 28
+        versionCode 5
+        versionName '2.0'
+        ndk { abiFilters(*abis) }
+        externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_shared' } }
+    }
+    externalNativeBuild { cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' } }
+    buildFeatures { prefab true }
+    packagingOptions { jniLibs { useLegacyPackaging true } }
+    def ks = rootProject.file('signing.jks')
+    signingConfigs {
+        release {
+            if (ks.exists()) {
+                storeFile ks
+                storePassword System.getenv('KS_PASS')
+                keyAlias 'key'
+                keyPassword System.getenv('KS_PASS')
+                enableV1Signing true
+                enableV2Signing true
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig ks.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility 1.8; targetCompatibility 1.8 }
+    lint { checkReleaseBuilds false; abortOnError false }
+}
+dependencies {
+    def m = '1.2.1'
+    implementation "androidx.media3:media3-exoplayer:$m"
+    implementation "androidx.media3:media3-exoplayer-hls:$m"
+    implementation "androidx.media3:media3-exoplayer-dash:$m"
+    implementation "androidx.media3:media3-ui:$m"
+    implementation 'com.google.zxing:core:3.3.3'
+    implementation 'androidx.core:core:1.9.0'
+    implementation 'com.google.oboe:oboe:1.9.3'
+}

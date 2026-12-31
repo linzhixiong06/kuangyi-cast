@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="狂医投屏">
+<link rel="apple-touch-icon" href="/icon.png"><link rel="icon" href="/icon.png"><title>投到投影仪</title>
+<style>
+:root{--bg:#f3f5f7;--card:#fff;--ink:#15202b;--dim:#5b6b7a;--line:#d5dce3;--act:#8a5a00;--fill:#f2b84b}
+@media(prefers-color-scheme:dark){:root{--bg:#111a22;--card:#1b2731;--ink:#eef3f7;--dim:#a9b8c6;--line:#34434f;--act:#f2b84b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+main{max-width:620px;margin:auto;padding:24px 16px 48px}h1{font-size:26px;margin:0;overflow-wrap:anywhere}
+section{background:var(--card);border-radius:14px;padding:18px;margin-top:16px}h2{font-size:18px;margin:0 0 10px}
+p{margin:0;color:var(--dim);font-size:15px}textarea,input[type=text]{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px}
+textarea{height:84px;resize:vertical}button,.file{display:inline-block;min-height:46px;font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 20px;margin-top:10px;background:var(--fill);color:#1b1300;cursor:pointer;-webkit-appearance:none;appearance:none}
+button.alt{background:transparent;color:inherit;border:1px solid var(--line)}button:disabled{opacity:.45}.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file:focus-within,button:focus-visible{outline:3px solid var(--act);outline-offset:2px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=range]{width:100%;height:36px;accent-color:var(--fill)}.t{display:flex;justify-content:space-between;color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+#msg{min-height:24px;margin-top:12px;color:var(--act)}progress{width:100%;margin-top:12px}#qn{white-space:pre-line}#title{overflow-wrap:anywhere;font-weight:600;color:var(--ink)}label.v{display:block;margin-top:8px}
+</style></head><body><main>
+<p>投到</p><h1 id="name">…</h1><p id="msg" role="status"></p>
+<section><h2>本地视频或照片</h2><p>先整个传到投影仪，再开始播放。</p>
+<label class="file">选择文件<input id="file" type="file" accept="video/*,image/*,audio/*,.mkv,.flv,.avi,.ts"></label>
+<div id="up" hidden><progress id="bar" max="100" value="0"></progress><div class="row"><p id="pct"></p><button class="alt" id="cancel">取消</button></div></div></section>
+<section><h2>视频链接</h2><textarea id="url" placeholder="粘贴 http 开头的视频地址（mp4、m3u8 等）" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+<button id="go">播放链接</button><p style="margin-top:10px">需要视频文件的直接地址，普通网页地址放不了。</p></section>
+<section><h2>遥控</h2><p id="title">还没有播放</p>
+<input type="range" id="seek" min="0" max="0" value="0" aria-label="播放进度"><div class="t"><span id="pos">00:00</span><span id="dur">00:00</span></div>
+<div class="row"><button id="pp">播放</button><button class="alt" id="back">后退 10 秒</button><button class="alt" id="fwd">前进 30 秒</button><button class="alt" id="stop">停止</button></div>
+<label class="v">音量<input type="range" id="vol" min="0" max="100" value="0"></label></section>
+<section><h2>给投影仪装软件</h2><p>选一个 APK 安装包传过去，再用遥控器点“安装”。</p>
+<label class="file">选择安装包<input id="apk" type="file"></label><p id="apkp"></p></section>
+<section><h2>整屏镜像清晰度</h2><p id="qn"></p><button class="alt" id="q1">1080p</button> <button class="alt" id="q7">720p（更流畅）</button></section>
+<section><h2>设备名称</h2><input type="text" id="nm" maxlength="30" aria-label="设备名称"><button class="alt" id="save">保存名称</button></section>
+</main><script>
+var $=function(i){return document.getElementById(i)},S={},drag={},xhr=null,note=0;
+function say(t){$('msg').textContent=t;note=Date.now()}
+function fmt(ms){var s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60,z=function(n){return(n<10?'0':'')+n};s%=60;return(h?h+':':'')+z(m)+':'+z(s)}
+function req(m,u,b,ok){var x=new XMLHttpRequest();x.open(m,u);x.timeout=8000;if(m!='GET'){x.setRequestHeader('X-Cast','1');x.setRequestHeader('Content-Type','application/x-www-form-urlencoded')}
+x.onload=function(){if(x.status==200){show(JSON.parse(x.responseText));ok&&ok()}else say(x.responseText)};x.onerror=x.ontimeout=function(){say('连不上投影仪，请确认在同一个 Wi-Fi')};x.send(b)}
+function cmd(c,v){req('POST','/api/cmd','c='+c+'&v='+(v==null?'':v))}
+function show(s){S=s;$('qn').textContent='当前 '+(s.p720?'720p':'1080p')+'。改动后请重新连接镜像。'+(s.mirrorInfo?'\n'+s.mirrorInfo:'');$('q1').disabled=!s.p720;$('q7').disabled=s.p720;$('name').textContent=s.name;document.title='投到 '+s.name;if(!$('nm').value&&document.activeElement!=$('nm'))$('nm').value=s.name;
+var on=/PLAYING|PAUSED|TRANSITIONING/.test(s.state);$('title').textContent=on?(s.state=='TRANSITIONING'?'正在加载：':'')+(s.title||'正在投屏'):'还没有播放';
+$('pp').textContent=s.state=='PLAYING'||s.state=='TRANSITIONING'?'暂停':'播放';$('stop').disabled=!on;$('back').disabled=$('fwd').disabled=$('seek').disabled=!(on&&s.duration>0);
+if(!drag.seek){$('seek').max=s.duration;$('seek').value=s.position;$('pos').textContent=fmt(s.position)}$('dur').textContent=fmt(s.duration);if(!drag.vol)$('vol').value=s.volume;
+if(s.error)$('msg').textContent=s.error;else if(Date.now()-note>6000)$('msg').textContent=''}
+['seek','vol'].forEach(function(i){$(i).oninput=function(){drag[i]=1;if(i=='seek')$('pos').textContent=fmt(+this.value)};$(i).onchange=function(){cmd(i=='vol'?'volume':'seek',this.value);setTimeout(function(){drag[i]=0},800)}});
+$('pp').onclick=function(){cmd(this.textContent=='暂停'?'pause':'play')};$('stop').onclick=function(){cmd('stop')};
+$('back').onclick=function(){cmd('seek',Math.max(0,S.position-10000))};$('fwd').onclick=function(){cmd('seek',Math.min(S.duration-1000,S.position+30000))};
+$('go').onclick=function(){var m=$('url').value.match(/https?:\/\/\S+/i);if(!m)return say('请先粘贴 http 开头的视频链接');req('POST','/api/play','url='+encodeURIComponent(m[0]),function(){say('已发送到投影仪')})};
+['1','7'].forEach(function(i){$('q'+i).onclick=function(){req('POST','/api/quality','v='+(i=='7'?'720':'1080'),function(){say('已切换，请重新连接镜像')})}});
+$('save').onclick=function(){req('POST','/api/name','name='+encodeURIComponent($('nm').value),function(){say('名称已保存。手机上重新搜索后会显示新名称')})};
+$('file').onchange=function(){var f=this.files[0];this.value='';if(!f)return;if(xhr)return say('请等当前文件传完');xhr=new XMLHttpRequest();
+xhr.open('POST','/api/upload?name='+encodeURIComponent(f.name)+'&type='+encodeURIComponent(f.type));xhr.setRequestHeader('X-Cast','1');$('up').hidden=false;$('bar').value=0;$('pct').textContent='准备传输';
+xhr.upload.onprogress=function(e){var p=e.loaded/e.total*100;$('bar').value=p;$('pct').textContent='已传 '+p.toFixed(0)+'%，请保持本页打开'};
+var end=function(t){xhr=null;$('up').hidden=true;say(t)};xhr.onload=function(){end(xhr.status==200?'传输完成，开始播放':xhr.responseText)};xhr.onerror=function(){end('传输中断，请重试')};xhr.onabort=function(){end('已取消')};xhr.send(f)};
+$('apk').onchange=function(){var f=this.files[0];this.value='';if(!f)return;if(!/\.apk(\.1)?$/i.test(f.name))return say('请选择 .apk 结尾的安装包');var x=new XMLHttpRequest(),p=$('apkp');
+x.open('POST','/api/apk?name='+encodeURIComponent(f.name));x.setRequestHeader('X-Cast','1');p.textContent='准备传输';x.upload.onprogress=function(e){p.textContent='已传 '+(e.loaded/e.total*100).toFixed(0)+'%，请保持本页打开'};
+x.onload=function(){p.textContent=x.responseText};x.onerror=function(){p.textContent='传输中断，请重试'};x.send(f)};
+$('cancel').onclick=function(){xhr&&xhr.abort()};
+(function poll(){if(!document.hidden)req('GET','/api/status');setTimeout(poll,1500)})();
+</script></body></html>
