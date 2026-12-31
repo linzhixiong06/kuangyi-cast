@@ -65,6 +65,16 @@ struct AudioEngine {
             initInternals(cfg);
             return true;
         }
+        // only the cushion differs: adjust it live, a rebuild would be audible
+        if (mApplied->staticCushionMs <= 0 && !mPending.load(std::memory_order_relaxed)
+                && cfg.percentilePct == mApplied->percentilePct
+                && cfg.oboeBufferFrames == mApplied->oboeBufferFrames
+                && cfg.forceSwAlac == mApplied->forceSwAlac && cfg.forceSwAac == mApplied->forceSwAac
+                && cfg.realtimePriority == mApplied->realtimePriority
+                && cfg.lowLatency == mApplied->lowLatency && cfg.benchmarkLog == mApplied->benchmarkLog) {
+            mTimeline->setCushionMs(cfg.staticCushionMs > 0 ? cfg.staticCushionMs : 0);
+            return true;
+        }
         // engine may be in use: decode() applies the queued config
         delete mPending.exchange(new AudioConfig(cfg), std::memory_order_release);
         return true;

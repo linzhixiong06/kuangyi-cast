@@ -53,8 +53,16 @@ final class Hub implements Renderer {
         state = resume && !loading ? PLAYING : TRANSITIONING;
         posAt = SystemClock.elapsedRealtime();
         main.post(new Runnable() { public void run() {
-            if (screen != null) { if (resume) screen.resumePlay(); else screen.load(item); return; }
             Intent i = new Intent(ctx, PlayerActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            // 别的 App 给的本地文件：把读取权限一起转交给播放界面
+            boolean content = item.uri.startsWith("content:");
+            if (content) i.setData(android.net.Uri.parse(item.uri)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (screen != null) {
+                if (resume) { screen.resumePlay(); return; }
+                if (content) try { ctx.startActivity(i); } catch (Exception ignored) { }
+                screen.load(item);
+                return;
+            }
             try { ctx.startActivity(i); } catch (Exception e) { fail("无法打开播放界面"); return; }
             final Item asked = item;
             main.postDelayed(new Runnable() { public void run() {

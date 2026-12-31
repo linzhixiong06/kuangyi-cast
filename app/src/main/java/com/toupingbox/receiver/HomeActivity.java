@@ -47,6 +47,16 @@ public class HomeActivity extends Activity {
         text(left, "传文件、视频链接：扫右边的码，或在浏览器打开：", 19, 0xFFEEF3F7, 10);
         addr = text(left, "", 28, 0xFFFFFFFF, 6);
         note = text(left, "", 17, 0xFFFF9C80, 18);
+        Button files = new Button(this);
+        files.setText("播放硬盘 / U 盘里的影片");
+        files.setTextColor(0xFFFFFFFF);
+        files.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(18));
+        files.setBackgroundResource(R.drawable.btn);
+        files.setPadding(px(20), px(8), px(20), px(8));
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-2, -2);
+        fp.topMargin = px(8);
+        left.addView(files, fp);
+        files.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(HomeActivity.this, FilesActivity.class)); } });
         allow = new Button(this);
         allow.setText("允许投屏时自动弹出画面");
         allow.setTextColor(0xFFFFFFFF);

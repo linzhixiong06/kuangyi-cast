@@ -1,0 +1,32 @@
+--- a/lib/raop_buffer.c	2026-12-31 20:17:33.036465156 +0800
++++ b/lib/raop_buffer.c	2026-12-31 20:17:33.038324289 +0800
+@@ -34,6 +34,9 @@
+ #include "byteutils.h"
+ 
+ #define RAOP_BUFFER_LENGTH 256
++/* how many packets to hold back while waiting for a resend; waiting for the whole
++ * buffer would mute AAC-ELD for 2.8s whenever a lost packet is never resent */
++#define RAOP_RESEND_WAIT 14
+ 
+ typedef struct {
+     /* Data available */
+@@ -242,12 +245,16 @@
+     if (no_resend) {
+         /* If we do no resends, always return the first entry */
+     } else if (!entry->filled) {
+-        /* Check how much we have space left in the buffer */
+-        if (entry_count < RAOP_BUFFER_LENGTH) {
++        if (entry_count <= RAOP_RESEND_WAIT) {
+             /* Return nothing and hope resend gets on time */
+             return NULL;
+         }
+-        /* Risk of buffer overrun, return empty buffer */
++        /* Resend did not make it: give up on the whole run of missing packets */
++        while (!entry->filled && entry_count > 1) {
++            raop_buffer->first_seqnum += 1;
++            entry_count--;
++            entry = &raop_buffer->entries[raop_buffer->first_seqnum % RAOP_BUFFER_LENGTH];
++        }
+     }
+ 
+     /* Update buffer and validate entry */

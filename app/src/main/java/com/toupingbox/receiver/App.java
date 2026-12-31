@@ -13,5 +13,12 @@ public class App extends Application {
         CastService.start(this);
     }
 
+    /** 用遥控器时，安卓 8 以上会给有焦点的控件盖一层浅色；播放画面上不能有。 */
+    static void noFocusTint(android.view.View v) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        v.setDefaultFocusHighlightEnabled(false);
+        if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) noFocusTint(((android.view.ViewGroup) v).getChildAt(i));
+    }
+
     static android.content.SharedPreferences prefs(Context c) { return c.getSharedPreferences("cast", MODE_PRIVATE); }
 }

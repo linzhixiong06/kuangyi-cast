@@ -26,7 +26,8 @@ iPad、iPhone、Mac 不用装任何 App。
 | iPad、iPhone、Mac 整屏 | 控制中心 → 屏幕镜像 → 选设备名 |
 | 安卓手机整屏 | 打开“狂医投屏发送” → 点“投屏到 设备名” |
 | 带投屏按钮的视频 App（DLNA） | 点投屏按钮 → 选设备名 |
-| 本地视频、照片、视频链接 | 扫投影仪上的二维码，在网页里发送 |
+| 手机里的视频、照片、视频链接 | 扫投影仪上的二维码，在网页里发送 |
+| 插在投影仪上的硬盘、U 盘 | 首页 → “播放硬盘 / U 盘里的影片”，或在文件管理器里选“狂医投屏”打开 |
 
 ### 手机 App 和网页
 
@@ -52,6 +53,10 @@ iPad、iPhone、Mac 不用装任何 App。
 
 **有的视频黑屏或没有声音**：有版权保护的影视 App 会这样，其他投屏软件也一样。
 
+**硬盘里的电影没声音**：多半是 DTS 或杜比音轨。用狂医投屏打开就能听到，支持 DTS、DTS-HD、杜比 AC3、E-AC3、TrueHD，多声道会混成双声道。
+
+**硬盘里的电影有声音没画面，或打不开**：画面由投影仪的芯片解码。10 位 HEVC、杜比视界、AV1 或码率太高的影片，便宜的投影仪可能放不了，换 1080p H.264 的版本。
+
 **画面卡顿**：在投影仪网页里把清晰度改成 720p，再重新连接。
 
 **视频 App 切到后台就断**：手机系统冻结了后台应用。让视频 App 留在前台，或者用小悬浮窗、分屏开着。
@@ -75,9 +80,9 @@ gradle assembleRelease
 
 本项目以 [GPL-3.0](LICENSE) 发布，使用了：
 
-- [jqssun/android-airplay-server](https://github.com/jqssun/android-airplay-server)（GPL-3.0）：`app/src/main/cpp` 下的 JNI 桥接、音频引擎和补丁。改动：增加心跳回调 `onFeedback`；Java 接口由 Kotlin 改写
+- [jqssun/android-airplay-server](https://github.com/jqssun/android-airplay-server)（GPL-3.0）：`app/src/main/cpp` 下的 JNI 桥接、音频引擎和补丁。改动：增加心跳回调 `onFeedback`；丢失的声音包最多等约 0.15 秒（`9001-audio-resend-wait.patch`）；声音缓冲可以边播边调；Java 接口由 Kotlin 改写
 - [FDH2/UxPlay](https://github.com/FDH2/UxPlay)（GPL-3.0）：AirPlay 协议实现
 - [libplist](https://github.com/libimobiledevice/libplist)（LGPL-2.1）、[FFmpeg](https://ffmpeg.org)（LGPL-2.1）、[OpenSSL](https://www.openssl.org)（Apache-2.0）、[Oboe](https://github.com/google/oboe)（Apache-2.0）
-- [AndroidX Media3](https://github.com/androidx/media)、[ZXing](https://github.com/zxing/zxing)（Apache-2.0）
+- [AndroidX Media3](https://github.com/androidx/media)（`androidx/media3/decoder/ffmpeg` 下的三个类改自 1.2.1 的 FFmpeg 扩展，原生部分重写）、[ZXing](https://github.com/zxing/zxing)（Apache-2.0）
 
 本项目与 Apple、Google 无关。AirPlay、iPad、iPhone 是 Apple Inc. 的商标。

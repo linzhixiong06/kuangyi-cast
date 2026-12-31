@@ -120,6 +120,7 @@ set(BRIDGE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/android_raop_callbacks.c
     ${CMAKE_CURRENT_SOURCE_DIR}/native_bridge.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/audio_engine.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ffmpeg_audio_jni.cpp
 )
 
 # ---------- Final shared library ----------
@@ -152,6 +153,7 @@ target_link_libraries(airplay_native
     plist
     oboe::oboe
     ffmpeg::avcodec
+    ffmpeg::swresample
     mediandk
     m
     log

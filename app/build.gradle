@@ -10,8 +10,8 @@ android {
         minSdk 21
         // 有意停在 28：投影仪上的后台服务限制更少，本应用不上架商店
         targetSdk 28
-        versionCode 6
-        versionName '2.1'
+        versionCode 7
+        versionName '2.2'
         ndk { abiFilters(*abis) }
         externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_shared', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' } }
     }

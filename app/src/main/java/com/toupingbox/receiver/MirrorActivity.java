@@ -29,6 +29,7 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         root.addView(view, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         tip = label(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 22);
         stat = label(Gravity.TOP | Gravity.LEFT, 15);
+        App.noFocusTint(root);
         setContentView(root);
         root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);

@@ -88,6 +88,7 @@ public class PlayerActivity extends Activity {
         bar.addView(time);
         bar.setVisibility(View.GONE);
         root.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        App.noFocusTint(root);
         setContentView(root);
         root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
@@ -122,7 +123,7 @@ public class PlayerActivity extends Activity {
         if (mime.startsWith("image/") || path.matches(".*\\.(jpe?g|png|gif|webp|bmp|heic)")) kind = "image";
         else if (path.endsWith(".m3u8") || mime.contains("mpegurl") || mime.contains("m3u8")) kind = "hls";
         else if (path.endsWith(".mpd") || mime.contains("dash+xml")) kind = "dash";
-        else if (it.uri.startsWith("file:") || path.matches(".*\\.(mp4|m4v|mov|mkv|webm|ts|flv|avi|mp3|m4a|flac|wav|aac|ogg|3gp|wmv|mpg|rmvb)")) kind = "file";
+        else if (it.uri.startsWith("file:") || it.uri.startsWith("content:") || path.matches(".*\\.(mp4|m4v|mov|mkv|webm|ts|flv|avi|m2ts|mp3|m4a|flac|wav|aac|ogg|3gp|wmv|mpg|rmvb)")) kind = "file";
         if (kind != null) { open(kind, g); return; }
         final String url = it.uri;
         new Thread(new Runnable() { public void run() {
@@ -140,6 +141,8 @@ public class PlayerActivity extends Activity {
         final int g = gen;
         h.postDelayed(new Runnable() { public void run() { if (g == gen && !Hub.get().wantPlay) close(false); } }, 1500);
     }
+
+    @Override protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); setIntent(i); }
 
     void halt() {
         linger();
@@ -221,7 +224,8 @@ public class PlayerActivity extends Activity {
         if (kind.equals("hls")) triedHls = true;
         DefaultHttpDataSource.Factory net = new DefaultHttpDataSource.Factory().setUserAgent(AGENTS[agent])
                 .setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(15000).setReadTimeoutMs(20000);
-        exo = new ExoPlayer.Builder(this, new DefaultRenderersFactory(this).setEnableDecoderFallback(true))
+        exo = new ExoPlayer.Builder(this, new DefaultRenderersFactory(this).setEnableDecoderFallback(true)
+                .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER))
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this, net)))
                 .setLoadControl(buffer()).setSeekParameters(SeekParameters.CLOSEST_SYNC).build();
         exo.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
@@ -403,6 +407,7 @@ public class PlayerActivity extends Activity {
 
     private Bitmap decode(String url, int max) throws IOException {
         File f;
+        if (url.startsWith("content:")) try (InputStream in = getContentResolver().openInputStream(Uri.parse(url))) { return BitmapFactory.decodeStream(in); }
         boolean tmp = !url.startsWith("file:");
         if (tmp) {
             f = File.createTempFile("img", null, getCacheDir());

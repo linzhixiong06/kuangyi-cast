@@ -130,7 +130,15 @@ public:
     void reanchor() { mHaveBase = false; }
 
     // latest tuned cushion in samples; any thread
-    size_t target() const { return mTuned.load(std::memory_order_relaxed); }
+    size_t target() const {
+        const size_t fixed = mOverride.load(std::memory_order_relaxed);
+        return fixed ? fixed : mTuned.load(std::memory_order_relaxed);
+    }
+
+    // change cushion while playing, no rebuild; 0 = back to configured policy; any thread
+    void setOverrideMs(int ms) {
+        mOverride.store(std::min(msToSamples(mSampleRate, mChannels, ms), mCeil), std::memory_order_relaxed);
+    }
 
     void noteOutputBufferFrames(int frames) {
         mOutputBufferNs.store((int64_t)frames * NS_PER_SEC / mSampleRate, std::memory_order_relaxed);
@@ -160,6 +168,7 @@ private:
     const size_t mCeil;
     const int mPercentilePct;            // arrival-delay percentile cushion targets
     std::atomic<size_t> mTuned;
+    std::atomic<size_t> mOverride{0};
     std::atomic<int64_t> mOutputBufferNs{0};  // output->producer: oboe output buffer duration
     int64_t mHist[NBUCKETS] = {};
     int64_t mBaseNs = 0;
@@ -283,6 +292,8 @@ public:
             mAboveCapSinceNs = 0;
         }
 
+        if (mReprime.exchange(false, std::memory_order_acquire)) mPriming = true;
+
         // prebuffer: hold output until cushion fills, builds jitter headroom
         if (mPriming) {
             const size_t buffered = mRing.available();
@@ -313,6 +324,14 @@ public:
             mUnderran.store(true, std::memory_order_relaxed);  // producer re-anchors
             mMetrics.countUnderrun();
         }
+    }
+
+    // change cushion live: growing pauses output just long enough to fill it, shrinking
+    // is left to the regular trim; any thread
+    void setCushionMs(int ms) {
+        const size_t before = mTracker.target();
+        mTracker.setOverrideMs(ms);
+        if (mTracker.target() > before) mReprime.store(true, std::memory_order_release);
     }
 
     // call after discontinuity or clock shift/resync; producer-side, must not run
@@ -379,6 +398,7 @@ private:
     uint32_t mPrimeSilenceFrames = 0;    // consumer-only: silence frames output while priming with partial data
     int64_t mLastTrimBlockNs = 0;        // consumer-only: last trim/underrun time (trim throttle)
     int64_t mAboveCapSinceNs = 0;        // consumer-only: when backlog first exceeded cap (0 = under)
+    std::atomic<bool> mReprime{false};   // cushion grew: consumer refills it
     std::atomic<bool> mUnderran{false};  // consumer->producer: underrun happened
 
     int64_t mExpectedPtsNs = 0;          // presentation time expected at write head

@@ -1,1 +1,1 @@
-修改说明：本目录源自 jqssun/android-airplay-server（提交 a46cca0，GPL-3.0）。2026-12-31 增加了 onFeedback 心跳回调。
+修改说明：本目录源自 jqssun/android-airplay-server（提交 a46cca0，GPL-3.0）。2026-12-31 增加了 onFeedback 心跳回调、9001-audio-resend-wait.patch、ffmpeg_audio_jni.cpp、边播边调的声音缓冲（timeline_buffer.h、audio_engine.cpp），FFmpeg 多编译了几种音频解码器和 swresample。
