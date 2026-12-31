@@ -4,7 +4,7 @@ name: 编译与发布
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
 permissions:
